@@ -238,12 +238,17 @@ def background_run(
     )
 
 
-def print_output(process: subprocess.Popen[str], console: Console) -> None:
+def print_output(
+    process: subprocess.Popen[str],
+    console: Console,
+    prefix: str = "",
+) -> None:
     """Print the output of the process inside the console.
 
     Args:
         process: the process.
         console: the console.
+        prefix: the line prefix.
 
     Raises:
         CliError: if the process has failed.
@@ -251,7 +256,7 @@ def print_output(process: subprocess.Popen[str], console: Console) -> None:
     assert process.stdout, "process should have a stdout"
 
     for line in process.stdout:
-        console.print(line, end="", markup=False)
+        console.print(f"{prefix}{line}", end="", markup=False)
 
     exit_code = process.wait()
 
@@ -359,8 +364,6 @@ def test(
 
                 pod_name = f"{config.build.name}-{configuration}-{index}"
 
-                console.print(f"Running pod '{pod_name}'")
-
                 run(("docker", "rm", pod_name, "-f"), check=False)
 
                 print_output(
@@ -381,6 +384,7 @@ def test(
                         )
                     ),
                     console,
+                    f"[{pod_name}] ",
                 )
 
 
