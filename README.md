@@ -44,7 +44,7 @@ uv tool install git+https://github.com/BergLucas/kubench.git
 
 `kubench` is in the public domain (see [LICENSE.md](LICENSE.md)), so you can just
 vendor a copy of [`kubench.py`](kubench.py) and [`pyproject.toml`](pyproject.toml)
-and modify them to you needs.
+and modify them to your needs.
 
 ## Usage
 
