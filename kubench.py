@@ -340,8 +340,7 @@ def test(
 ) -> None:
     """Test the config using local docker containers.
 
-    Each container receive the JOB_CONFIGURATION and JOB_COMPLETION_INDEX environment
-    variables.
+    Each container receive the JOB_COMPLETION_INDEX environment variable.
     """
     console = Console()
 
@@ -372,8 +371,6 @@ def test(
                             pod_name,
                             "--user",
                             f"{os.getuid()}:{os.getgid()}",
-                            "-e",
-                            f"JOB_CONFIGURATION={configuration}",
                             "-e",
                             f"JOB_COMPLETION_INDEX={index}",
                             *config.test.docker_options,
