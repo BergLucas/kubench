@@ -359,6 +359,8 @@ def test(
 
                 pod_name = f"{config.build.name}-{configuration}-{index}"
 
+                console.print(f"Running pod '{pod_name}'")
+
                 run(("docker", "rm", pod_name, "-f"), check=False)
 
                 print_output(
