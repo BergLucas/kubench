@@ -125,7 +125,7 @@ docker-options = []      # optional (default). list of options passed to docker
 # The docker registry to use (optional)
 BENCH_REGISTRY=docker.io
 
-# The network storage SSH destination
+# The host that exports the volume claim
 BENCH_SSH_DESTINATION=user@my-cluster
 
 # The host path that backs the volume claim
