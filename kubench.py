@@ -667,8 +667,8 @@ def watch(
 
 
 @app.command()
-def sync_results(skip: bool = Skip) -> None:
-    """Collect the results from the destination host.
+def results_sync(skip: bool = Skip) -> None:
+    """Sync the results from the destination host.
 
     Login is done with manually with a SSH key.
     """
