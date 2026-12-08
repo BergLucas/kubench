@@ -352,8 +352,7 @@ def test(
     with console.status("Testing the benchmark") as status:
         config = Config.load()
 
-        if config.results is not None:
-            config.results.local_path.mkdir(parents=True, exist_ok=True)
+        config.results.local_path.mkdir(parents=True, exist_ok=True)
 
         for configuration, configuration_entry in config.config.items():
             if configurations and configuration not in configurations:
