@@ -251,7 +251,7 @@ def print_output(process: subprocess.Popen[str], console: Console) -> None:
     assert process.stdout, "process should have a stdout"
 
     for line in process.stdout:
-        console.print(line, end="")
+        console.print(line, end="", markup=False)
 
     exit_code = process.wait()
 
