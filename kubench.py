@@ -342,6 +342,10 @@ def build(services: Services = []) -> None:
 @app.command()
 def test(
     configurations: Annotated[list[str], typer.Argument(metavar="CONFIGURATION")] = [],
+    runs: Annotated[
+        int | None,
+        typer.Option(min=1, help="Override the number of runs of each configuration"),
+    ] = None,
 ) -> None:
     """Test the config using local docker containers.
 
@@ -358,7 +362,7 @@ def test(
             if configurations and configuration not in configurations:
                 continue
 
-            for index in range(configuration_entry.runs):
+            for index in range(runs if runs is not None else configuration_entry.runs):
                 status.update(f"Testing '{configuration}' pod {index}\n")
 
                 pod_name = f"{config.build.name}-{configuration}-{index}"
