@@ -127,6 +127,7 @@ class BenchmarkConfigurationEntry(BaseModel):
     image: str = Field(min_length=1)
     runs: int = Field(default=1)
     args: list[str] = Field(default_factory=list)
+    test: TestSection = Field(default_factory=TestSection)
 
 
 class Config(BaseModel):
@@ -448,6 +449,7 @@ def test(
                             "-e",
                             f"JOB_COMPLETION_INDEX={index}",
                             *config.test.docker_options,
+                            *configuration_entry.test.docker_options,
                             configuration_entry.image,
                             *configuration_entry.args,
                         )

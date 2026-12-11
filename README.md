@@ -102,6 +102,9 @@ image = "my-bench:default"  # required. the image to use
 runs = 1                    # optional (default).
 args = []                   # optional (default). list of args passed to pods
 
+[config.default.test]       # optional (default). options only passed to docker when testing this configuration
+docker-options = []         # optional (default). list of options passed to docker, in addition to [test].docker-options
+
 [config.new]
 image = "my-bench:new"
 runs = 1
@@ -116,7 +119,7 @@ local-path = "results"   # optional (default). should be relative
 remote-path = "results"  # optional (default). should be relative
 
 [test]
-docker-options = []      # optional (default). list of options passed to docker
+docker-options = []      # optional (default). list of options passed to docker, can be extended per config with [config.*.test]
 ```
 
 ### A minimal `.env` file
