@@ -304,6 +304,53 @@ def env(key: str) -> str:
     return value
 
 
+def parse_indexes(
+    config: Config,
+    arguments: Sequence[str],
+) -> dict[str, set[int]]:
+    """Parse the arguments into indexes per configuration.
+
+    Args:
+        config: the config.
+        values: the raw values of the option.
+
+    Raises:
+        CliError: if an argument is malformed or does not refer to a valid index.
+
+    Returns:
+        The selected indexes, only for the configurations that were given.
+    """
+    selected: dict[str, set[int]] = {}
+
+    for argument in arguments:
+        configuration, separator, raw_index = argument.partition("=")
+
+        if separator == "":
+            raise CliError(
+                f"'{argument}' should be in the form CONFIGURATION=JOB_COMPLETION_INDEX"
+            )
+
+        configuration_entry = config.config.get(configuration)
+
+        if configuration_entry is None:
+            raise CliError(f"'{argument}' refers to an unknown configuration")
+
+        try:
+            index = int(raw_index)
+        except ValueError as error:
+            raise CliError(f"'{argument}' has a non-numeric index") from error
+
+        if not 0 <= index < configuration_entry.runs:
+            raise CliError(
+                f"'{argument}' is out of range of its configuration"
+                f"(0-{configuration_entry.runs - 1})"
+            )
+
+        selected.setdefault(configuration, set()).add(index)
+
+    return selected
+
+
 app = typer.Typer(
     context_settings={"help_option_names": ["-h", "--help"]},
     add_completion=False,
@@ -342,10 +389,16 @@ def build(services: Services = []) -> None:
 @app.command()
 def test(
     configurations: Annotated[list[str], typer.Argument(metavar="CONFIGURATION")] = [],
-    runs: Annotated[
-        int | None,
-        typer.Option(min=1, help="Override the number of runs of each configuration"),
-    ] = None,
+    indexes: Annotated[
+        list[str],
+        typer.Option(
+            "--index",
+            "-i",
+            metavar="CONFIGURATION=JOB_COMPLETION_INDEX",
+            help="Only run the given job index of a configuration, repeatable. "
+            "Defaults to all the indexes of the configurations.",
+        ),
+    ] = [],
 ) -> None:
     """Test the config using local docker containers.
 
@@ -356,13 +409,26 @@ def test(
     with console.status("Testing the benchmark") as status:
         config = Config.load()
 
+        selected_indexes = parse_indexes(config, indexes)
+
+        for configuration in selected_indexes:
+            if configurations and configuration not in configurations:
+                raise CliError(
+                    f"configuration '{configuration}' has an index but is not one of "
+                    "the selected configurations"
+                )
+
         config.results.local_path.mkdir(parents=True, exist_ok=True)
 
         for configuration, configuration_entry in config.config.items():
             if configurations and configuration not in configurations:
                 continue
 
-            for index in range(runs if runs is not None else configuration_entry.runs):
+            indexes_to_run = selected_indexes.get(
+                configuration, set(range(configuration_entry.runs))
+            )
+
+            for index in sorted(indexes_to_run):
                 status.update(f"Testing '{configuration}' pod {index}\n")
 
                 pod_name = f"{config.build.name}-{configuration}-{index}"
@@ -524,7 +590,7 @@ def render(
             str(build.values_path),
         ]
         for template in templates:
-            command += ["--show-only", template]
+            command += ["--show-only", str(template)]
 
         config.build.jobs_path.write_text(run(command).stdout)
 
