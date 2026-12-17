@@ -734,7 +734,30 @@ def watch(
                         console.print(f"job '{name}' has failed!")
                         raise typer.Exit(1)
 
-                status.update(f"Watching the jobs ({succeeded}/{completions} finished)")
+                pods = json.loads(
+                    run(
+                        (
+                            "kubectl",
+                            "-n",
+                            namespace,
+                            "get",
+                            "pods",
+                            "-l",
+                            str(label),
+                            "-o",
+                            "json",
+                        )
+                    ).stdout
+                )
+                running = sum(
+                    1
+                    for pod in pods["items"]
+                    if pod.get("status", {}).get("phase") == "Running"
+                )
+
+                status.update(
+                    f"Watching the jobs ({succeeded}/{completions} finished, {running} running pods)"
+                )
 
                 if succeeded == completions:
                     break
