@@ -361,6 +361,7 @@ app = typer.Typer(
 Services = Annotated[list[str], typer.Argument(metavar="SERVICE")]
 Skip = typer.Option(False, "--yes", "-y", help="Skip confirmation prompts")
 Dry = typer.Option(False, help="Do a dry run")
+Delete = typer.Option(False, help="Pass --delete to rsync")
 
 
 @app.command()
@@ -497,7 +498,7 @@ def push(services: Services = [], skip: bool = Skip) -> None:
 
 
 @app.command()
-def data_sync(skip: bool = Skip) -> None:
+def data_sync(skip: bool = Skip, delete: bool = Delete) -> None:
     """Sync the data to the destination host.
 
     Login is done with manually with a SSH key.
@@ -524,6 +525,10 @@ def data_sync(skip: bool = Skip) -> None:
 
             status.start()
 
+        options = []
+        if delete:
+            options.append("--delete")
+
         run_ssh(destination, ("mkdir", "-p", remote_path))
         print_output(
             background_run(
@@ -531,7 +536,7 @@ def data_sync(skip: bool = Skip) -> None:
                     "rsync",
                     "-avz",
                     "--human-readable",
-                    "--delete",
+                    *options,
                     f"{local_path}/",
                     f"{destination}:{remote_path}/",
                 ]
@@ -651,8 +656,12 @@ def submit(
 
 @app.command()
 def watch(
-    no_logs: bool = typer.Option(False, "--no-logs", help="status only, no log stream"),
+    logs: bool = typer.Option(True, help="Stream the logs"),
     delay: int = 5,
+    max_log_requests: Annotated[
+        int,
+        typer.Option(help="Maximum concurrent log requests of kubectl"),
+    ] = 16,
 ) -> None:
     """Watch the jobs, stream the logs and exit when everything is done.
 
@@ -667,7 +676,7 @@ def watch(
 
         label = f"app.kubernetes.io/name={config.build.name}"
 
-        if not no_logs:
+        if logs:
             process = background_run(
                 (
                     "kubectl",
@@ -677,7 +686,7 @@ def watch(
                     "-f",
                     "--prefix",
                     "--all-containers",
-                    "--max-log-requests=64",
+                    f"--max-log-requests={max_log_requests}",
                     "-l",
                     str(label),
                 )
@@ -739,7 +748,7 @@ def watch(
 
 
 @app.command()
-def results_sync(skip: bool = Skip) -> None:
+def results_sync(skip: bool = Skip, delete: bool = Delete) -> None:
     """Sync the results from the destination host.
 
     Login is done with manually with a SSH key.
@@ -766,6 +775,10 @@ def results_sync(skip: bool = Skip) -> None:
 
             status.start()
 
+        options = []
+        if delete:
+            options.append("--delete")
+
         local_path.mkdir(parents=True, exist_ok=True)
         print_output(
             background_run(
@@ -773,7 +786,7 @@ def results_sync(skip: bool = Skip) -> None:
                     "rsync",
                     "-avz",
                     "--human-readable",
-                    "--delete",
+                    *options,
                     f"{destination}:{remote_path}/",
                     f"{local_path}/",
                 ]
@@ -819,33 +832,33 @@ def save(
 
 @app.command()
 def clean(
-    jobs: Annotated[
-        bool,
-        typer.Option("--jobs", help="Clean the jobs"),
-    ] = True,
     test_jobs: Annotated[
         bool,
-        typer.Option("--test-jobs", help="Clean the test jobs"),
+        typer.Option(help="Clean the test jobs"),
     ] = True,
+    jobs: Annotated[
+        bool,
+        typer.Option(help="Clean the jobs"),
+    ] = False,
     local_data: Annotated[
         bool,
-        typer.Option("--local-data", help="Clean the local data"),
+        typer.Option(help="Clean the local data"),
     ] = False,
     remote_data: Annotated[
         bool,
-        typer.Option("--remote-data", help="Clean the remote data"),
+        typer.Option(help="Clean the remote data"),
     ] = False,
     local_results: Annotated[
         bool,
-        typer.Option("--local-results", help="Clean the local results"),
+        typer.Option(help="Clean the local results"),
     ] = False,
     remote_results: Annotated[
         bool,
-        typer.Option("--remote-results", help="Clean the remote results"),
+        typer.Option(help="Clean the remote results"),
     ] = False,
     images: Annotated[
         bool,
-        typer.Option("--images", help="Clean the local images"),
+        typer.Option(help="Clean the local images"),
     ] = False,
     skip: bool = Skip,
     dry: bool = Dry,
